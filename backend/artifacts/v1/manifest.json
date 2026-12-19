@@ -1,0 +1,19 @@
+{
+  "source_file": "code-presse-senegal.pdf",
+  "source_sha256": "8f1cb41e2d84ee542ca5ffa10e512f35dea97e34c0ea258c236764360e6a4d9e",
+  "source_version": "Loi n° 2017-27 du 13 juillet 2017",
+  "page_count": 58,
+  "article_count": 233,
+  "article_occurrences": 233,
+  "chunk_count": 236,
+  "missing_article_numbers": [],
+  "duplicate_article_numbers": [],
+  "text_characters": 142350,
+  "first_page_text_characters": 2277,
+  "index_version": "v1",
+  "index_type": "IndexFlatIP",
+  "embedding_model": "intfloat/multilingual-e5-base",
+  "embedding_dimension": 768,
+  "ingestion_version": "1.0.0",
+  "ingestion_date": "2026-12-19T12:02:41.994773+00:00"
+}

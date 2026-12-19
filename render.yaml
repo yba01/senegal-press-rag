@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: senegal-press-rag-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_NAME
+        value: senegal-press-rag
+      - key: API_PREFIX
+        value: /api/v1
+      - key: INDEX_DIR
+        value: /app/backend/artifacts/v1
+      - key: INDEX_VERSION
+        value: v1
+      - key: EMBEDDING_MODEL
+        value: intfloat/multilingual-e5-base
+      - key: EMBEDDING_BASE_URL
+        sync: false
+      - key: EMBEDDING_API_KEY
+        sync: false
+      - key: EMBEDDING_API_MODEL
+        value: intfloat/multilingual-e5-base
+      - key: EMBEDDING_TIMEOUT_SECONDS
+        value: "30"
+      - key: RERANK_ENABLED
+        value: "false"
+      - key: MUSE_BASE_URL
+        sync: false
+      - key: MUSE_API_KEY
+        sync: false
+      - key: MUSE_MODEL
+        value: muse-glimmer
+      - key: MUSE_TIMEOUT_SECONDS
+        value: "60"
+      - key: MUSE_MAX_TOKENS
+        value: "300"
+      - key: LLAMA_GUARD_BASE_URL
+        sync: false
+      - key: LLAMA_GUARD_API_KEY
+        sync: false
+      - key: LLAMA_GUARD_MODEL
+        sync: false
+      - key: LLAMA_GUARD_TIMEOUT_SECONDS
+        value: "20"
+      - key: CORS_ORIGINS
+        sync: false

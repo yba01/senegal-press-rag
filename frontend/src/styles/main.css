@@ -1,0 +1,81 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #1d2825;
+  background: #f5f1e8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, textarea { font: inherit; }
+button { cursor: pointer; }
+.page-shell { max-width: 1120px; margin: auto; padding: 0 52px; }
+.topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #dcd7ca; }
+.brand { display: flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 700; font-size: 14px; letter-spacing: -.02em; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #f5f1e8; background: #184a3f; font: 500 11px 'DM Mono', monospace; }
+.edition, .eyebrow, .examples-label { font: 500 10px 'DM Mono', monospace; letter-spacing: .12em; color: #68756c; }
+.hero { max-width: 715px; margin: 74px auto 44px; }
+.eyebrow { display: flex; align-items: center; gap: 9px; color: #38745b; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: #479265; box-shadow: 0 0 0 4px #dce8d9; }
+h1 { margin: 22px 0 16px; font-size: clamp(42px, 6vw, 68px); font-weight: 500; letter-spacing: -.06em; line-height: 1.02; }
+h1 em { font-family: 'Playfair Display', serif; font-weight: 500; color: #37725c; letter-spacing: -.045em; }
+.intro { max-width: 530px; color: #6a736c; font-size: 15px; line-height: 1.75; }
+.source-note { display: flex; align-items: center; gap: 12px; margin-top: 25px; padding: 13px 15px; width: fit-content; border: 1px solid #dfdacd; border-radius: 7px; color: #35423c; font-size: 12px; }
+.source-icon { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 5px; background: #e6eadd; color: #3a6a54; font: 500 17px 'Playfair Display', serif; }
+.source-note small { display: block; margin-top: 3px; color: #788078; font-size: 10px; }
+.workspace { max-width: 715px; margin: 0 auto; }
+.question-card { padding: 21px 22px 16px; border: 1px solid #ddd8cb; border-radius: 10px; background: #fbfaf6; box-shadow: 0 9px 28px #202d2010; }
+.question-card label { display: block; margin-bottom: 10px; color: #39433d; font-size: 12px; font-weight: 700; }
+.question-card textarea { width: 100%; padding: 0; resize: vertical; border: 0; outline: 0; background: transparent; color: #1d2825; font-size: 16px; line-height: 1.6; }
+.question-card textarea::placeholder { color: #a4a69e; }
+.form-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; padding-top: 14px; border-top: 1px solid #eeeae0; }
+.input-hint { color: #858b82; font-size: 10px; }
+.submit-button { display: flex; gap: 15px; align-items: center; border: 0; border-radius: 5px; padding: 11px 14px; background: #184a3f; color: white; font-size: 12px; font-weight: 600; transition: background .2s; }
+.submit-button:hover:not(:disabled) { background: #25604f; }
+.submit-button:disabled { opacity: .48; cursor: not-allowed; }
+.examples { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 26px 0 48px; }
+.examples-label { grid-column: 1 / -1; margin-bottom: 3px; font-size: 9px; }
+.examples button { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 11px 12px; border: 1px solid #e1ddd2; border-radius: 5px; background: transparent; color: #5d675f; font-size: 11px; line-height: 1.45; }
+.examples button:hover { border-color: #9eb4a3; color: #184a3f; }
+.examples button span { flex: 0 0 auto; color: #829287; }
+.loading-panel, .error-panel { display: flex; gap: 12px; align-items: center; margin: 22px 0 40px; padding: 16px; border: 1px solid #d9e2d6; border-radius: 7px; color: #526357; font-size: 12px; }
+.error-panel { flex-direction: column; align-items: flex-start; border-color: #e5c7bb; background: #fff8f4; color: #8a4538; }
+.spinner { width: 16px; height: 16px; border: 2px solid #cbd9ca; border-top-color: #37725c; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.answer-card { margin-bottom: 55px; padding: 25px; border: 1px solid #ddd8cb; border-radius: 8px; background: #fbfaf6; }
+.answer-header { display: flex; align-items: center; justify-content: space-between; }
+.status-pill { padding: 6px 8px; border-radius: 3px; background: #e3ecdf; color: #34694e; font: 500 9px 'DM Mono', monospace; letter-spacing: .07em; }
+.status-refused { background: #f4e3de; color: #985344; }
+.status-insufficient_evidence { background: #eee9dc; color: #776239; }
+.copy-button, .new-question { border: 0; background: none; color: #4a705e; font-size: 11px; }
+.answer-card h2 { margin: 22px 0 7px; font-size: 20px; letter-spacing: -.03em; }
+.answer-card h3 { margin: 24px 0 7px; font-size: 14px; }
+.answer-text, .limitations { color: #56625a; font-size: 13px; line-height: 1.75; white-space: pre-wrap; }
+.citations details { margin-top: 8px; border: 1px solid #e4e0d6; border-radius: 5px; }
+.citations summary { padding: 11px 12px; color: #315d4a; cursor: pointer; font-size: 12px; font-weight: 600; }
+.citations summary span { color: #858b82; font-weight: 400; }
+.citations blockquote { margin: 0 12px 12px; padding: 12px; border-left: 2px solid #80a087; background: #f4f4ed; color: #5b655c; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
+.citations blockquote small { display: block; margin-top: 8px; color: #838b80; font: 10px 'DM Mono', monospace; overflow-wrap: anywhere; }
+.disclaimer { margin-top: 22px; color: #7d827a; font-size: 10px; }
+.new-question { margin-top: 15px; padding: 0; }
+.footer { display: flex; justify-content: space-between; border-top: 1px solid #dcd7ca; padding: 18px 0 24px; color: #81867d; font-size: 10px; }
+@media (max-width: 650px) {
+  .page-shell { padding: 0 20px; }
+  .topbar { height: 66px; }
+  .edition { font-size: 8px; }
+  .hero { margin: 54px auto 34px; }
+  .intro { font-size: 13px; }
+  .examples { grid-template-columns: 1fr; margin-bottom: 32px; }
+  .examples-label { grid-column: auto; }
+  .question-card { padding: 17px 15px 13px; }
+  .input-hint { max-width: 140px; line-height: 1.4; }
+  .submit-button { gap: 8px; padding: 10px; font-size: 11px; }
+  .answer-card { padding: 17px; }
+  .footer { gap: 14px; line-height: 1.5; }
+}
