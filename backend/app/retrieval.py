@@ -46,6 +46,7 @@ class IndexStore:
         embedding_api_model: str = "",
         embedding_timeout_seconds: float = 20,
         allow_local_embeddings: bool = True,
+        dense_retrieval_enabled: bool = True,
     ):
         self.index_dir = index_dir
         self.embedding_model_name = embedding_model
@@ -60,6 +61,7 @@ class IndexStore:
         self.embedding_api_model = embedding_api_model or embedding_model
         self.embedding_timeout_seconds = embedding_timeout_seconds
         self.allow_local_embeddings = allow_local_embeddings
+        self.dense_retrieval_enabled = dense_retrieval_enabled
         self.chunks: list[dict[str, Any]] = []
         self.manifest: dict[str, Any] = {}
         self.faiss_index = None
@@ -173,24 +175,27 @@ class IndexStore:
         if not filtered:
             return []
 
-        query_vector = np.asarray(
-            self.get_embedding_model().encode(
-                [f"query: {question}"], convert_to_numpy=True, normalize_embeddings=True
-            ),
-            dtype=np.float32,
-        )
-        dense_scores, dense_indices = self.faiss_index.search(query_vector, self.faiss_index.ntotal)
-        dense_rank = 0
-        for rank, index in enumerate(dense_indices[0], start=1):
-            if (
-                index >= 0
-                and index in filtered
-                and float(dense_scores[0][rank - 1]) >= self.min_dense_score
-            ):
-                dense_rank += 1
-                if dense_rank > dense_top_k:
-                    break
-                candidate_indices[int(index)] += 1 / (60 + rank)
+        if self.dense_retrieval_enabled:
+            query_vector = np.asarray(
+                self.get_embedding_model().encode(
+                    [f"query: {question}"], convert_to_numpy=True, normalize_embeddings=True
+                ),
+                dtype=np.float32,
+            )
+            dense_scores, dense_indices = self.faiss_index.search(
+                query_vector, self.faiss_index.ntotal
+            )
+            dense_rank = 0
+            for rank, index in enumerate(dense_indices[0], start=1):
+                if (
+                    index >= 0
+                    and index in filtered
+                    and float(dense_scores[0][rank - 1]) >= self.min_dense_score
+                ):
+                    dense_rank += 1
+                    if dense_rank > dense_top_k:
+                        break
+                    candidate_indices[int(index)] += 1 / (60 + rank)
 
         query_tokens = tokenize(question)
         document_tokens = [tokenize(self.chunks[index]["text"]) for index in filtered]

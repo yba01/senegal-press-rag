@@ -33,6 +33,7 @@ store = IndexStore(
     settings.embedding_api_model,
     settings.embedding_timeout_seconds,
     settings.app_env != "production",
+    settings.dense_retrieval_enabled,
 )
 guard = GuardClient(
     settings.guard_base_url,
@@ -127,21 +128,19 @@ def health() -> HealthResponse:
 def ready() -> dict[str, str]:
     if not store.loaded:
         raise HTTPException(status_code=503, detail="Index documentaire indisponible.")
-    if not all(
-        (
-            settings.guard_base_url,
-            settings.guard_api_key,
-            settings.guard_model,
-            settings.muse_base_url,
-            settings.muse_api_key,
-            settings.muse_model,
-            settings.embedding_base_url,
-            settings.embedding_api_model,
-        )
-    ):
+    required_services = (
+        settings.guard_base_url,
+        settings.guard_api_key,
+        settings.guard_model,
+        settings.muse_base_url,
+        settings.muse_api_key,
+        settings.muse_model,
+    )
+    if settings.app_env == "production" and settings.dense_retrieval_enabled:
+        required_services += (settings.embedding_base_url, settings.embedding_api_model)
+    if not all(required_services):
         raise HTTPException(
-            status_code=503,
-            detail="Les services d'embedding, de modération et de génération sont requis.",
+            status_code=503, detail="Les services de modération et de génération sont requis."
         )
     return {"status": "ready"}
 

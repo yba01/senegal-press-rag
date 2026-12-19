@@ -14,6 +14,26 @@ def test_health_does_not_claim_missing_index_is_loaded(monkeypatch):
     assert response.json()["index_loaded"] is False
 
 
+def test_ready_does_not_require_embedding_provider_when_dense_retrieval_is_disabled(monkeypatch):
+    settings = SimpleNamespace(
+        app_env="production",
+        dense_retrieval_enabled=False,
+        guard_base_url="https://guard.example",
+        guard_api_key="guard-key",
+        guard_model="guard-model",
+        muse_base_url="https://muse.example",
+        muse_api_key="muse-key",
+        muse_model="muse-model",
+    )
+    monkeypatch.setattr(main, "settings", settings)
+    monkeypatch.setattr(main, "store", SimpleNamespace(loaded=True))
+
+    response = client.get("/api/v1/health/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
+
+
 def test_chat_fails_closed_without_a_built_index(monkeypatch):
     monkeypatch.setattr(main, "store", SimpleNamespace(loaded=False))
     response = client.post("/api/v1/chat", json={"question": "Que dit le Code ?"})

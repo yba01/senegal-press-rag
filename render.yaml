@@ -22,14 +22,8 @@ services:
         value: v1
       - key: EMBEDDING_MODEL
         value: intfloat/multilingual-e5-base
-      - key: EMBEDDING_BASE_URL
-        sync: false
-      - key: EMBEDDING_API_KEY
-        sync: false
-      - key: EMBEDDING_API_MODEL
-        value: intfloat/multilingual-e5-base
-      - key: EMBEDDING_TIMEOUT_SECONDS
-        value: "30"
+      - key: DENSE_RETRIEVAL_ENABLED
+        value: "false"
       - key: RERANK_ENABLED
         value: "false"
       - key: MUSE_BASE_URL

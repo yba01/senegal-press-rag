@@ -25,7 +25,7 @@ python scripts/ingest_pdf.py
 uvicorn app.main:app --reload
 ```
 
-Les URLs de base Muse/Guard peuvent être l’hôte seul ou se terminer par `/v1` ; les clients construisent la route `/v1/chat/completions`. `MUSE_MODEL` doit correspondre à un identifiant exposé par le fournisseur (ici `muse-glimmer`). PyTorch est installé séparément depuis l’index officiel CPU afin d’éviter les grandes dépendances CUDA sur les environnements CPU. L’extra `embeddings` contient Sentence Transformers et s’installe après PyTorch. `pip install -e '.[dev]'` installe le socle API et les outils de développement, mais le chat, la recherche dense et l’ingestion nécessitent aussi l’extra `embeddings`.
+Les URLs de base Muse/Guard peuvent être l’hôte seul ou se terminer par `/v1` ; les clients construisent la route `/v1/chat/completions`. `MUSE_MODEL` doit correspondre à un identifiant exposé par le fournisseur (ici `muse-glimmer`). PyTorch est installé séparément depuis l’index officiel CPU afin d’éviter les grandes dépendances CUDA sur les environnements CPU. L’extra `embeddings` contient Sentence Transformers et s’installe après PyTorch. `pip install -e '.[dev]'` installe le socle API et les outils de développement, mais la recherche dense locale et l’ingestion nécessitent aussi l’extra `embeddings`.
 
 Les modèles `intfloat/multilingual-e5-base` et `BAAI/bge-reranker-v2-m3` sont téléchargés lors de l’indexation et de la première recherche. Le pipeline écrit `faiss.index`, `chunks.jsonl`, `manifest.json` et `ingestion_report.json` dans `backend/artifacts/v1/`. Il arrête l’ingestion si aucun texte/article n’est extrait. Les gros articles sont découpés sans mélanger les numéros d’article. L’extraction vérifiée sur le PDF fourni détecte 58 pages et 233 articles, sans doublon ni numéro manquant ; l’index vectoriel doit encore être construit par la commande d’ingestion.
 
@@ -47,9 +47,9 @@ Pour pointer vers un backend distant, définir `VITE_API_URL` au moment du build
 - `GET /api/v1/health/ready` : index et fournisseurs configurés.
 - `GET /api/v1/sources` : informations calculées depuis le manifeste.
 - `GET /api/v1/articles/{article_number}` : passages d’un article indexé.
-- `POST /api/v1/chat` : recherche hybride et réponse modérée avant affichage.
+- `POST /api/v1/chat` : recherche et réponse modérée avant affichage.
 
-Swagger est disponible sur `/docs`. Le retrieval combine FAISS dense et BM25 lexical par fusion de rangs, avec le cross-encoder désactivé par défaut pour préserver la latence CPU (`RERANK_ENABLED=true` pour le réactiver), et transmet trois passages au maximum au générateur. L’API limite la génération à 300 tokens et demande une réponse en deux phrases maximum ; les références d’articles et de pages sont ajoutées par le backend depuis les métadonnées, pas inventées par le modèle. Le chat ne renvoie pas le texte intégral des articles. Les seuils `MIN_DENSE_SCORE` et `MIN_LEXICAL_SCORE` sont des valeurs initiales, à calibrer sur un jeu de questions annotées avant tout déploiement.
+Swagger est disponible sur `/docs`. En local, le retrieval combine FAISS dense et BM25 lexical par fusion de rangs. Sur Render Free, `DENSE_RETRIEVAL_ENABLED=false` désactive le calcul dense et conserve BM25 seul : aucun fournisseur d’embeddings ni modèle lourd n’est nécessaire, mais les formulations sémantiquement éloignées peuvent être moins bien retrouvées. La réponse est modérée avant affichage et transmet trois passages au maximum au générateur. L’API limite la génération à 300 tokens et demande une réponse en deux phrases maximum ; les références d’articles et de pages sont ajoutées par le backend depuis les métadonnées. Le chat ne renvoie pas le texte intégral des articles.
 
 ## Démo en ligne
 
@@ -65,7 +65,7 @@ cd backend
 pytest
 ```
 
-Frontend : `cd frontend && npm run build`. Une démo publique est prévue avec le frontend sur Vercel et l’API Docker sur Render. L’index FAISS versionné doit être inclus dans Git; le service distant ne télécharge ni le modèle d’embedding ni le PDF au démarrage. En production, la recherche utilise un endpoint d’embeddings compatible OpenAI configuré par `EMBEDDING_BASE_URL`, `EMBEDDING_API_MODEL` et `EMBEDDING_API_KEY`.
+Frontend : `cd frontend && npm run build`. Une démo publique est prévue avec le frontend sur Vercel et l’API Docker sur Render. L’index FAISS versionné est inclus dans Git; le service ne télécharge ni le modèle d’embedding ni le PDF au démarrage. En production, BM25 est utilisé seul afin de ne pas dépendre de crédits d’inférence.
 
 Voir [DEPLOYMENT.md](./DEPLOYMENT.md) pour les étapes de publication, les variables à configurer, les vérifications et les limites connues.
 

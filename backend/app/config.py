@@ -28,6 +28,7 @@ class Settings:
     embedding_api_key = os.getenv("EMBEDDING_API_KEY", "")
     embedding_api_model = os.getenv("EMBEDDING_API_MODEL", embedding_model)
     embedding_timeout_seconds = float(os.getenv("EMBEDDING_TIMEOUT_SECONDS", "20"))
+    dense_retrieval_enabled = os.getenv("DENSE_RETRIEVAL_ENABLED", "true").casefold() == "true"
     reranker_model = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
     rerank_enabled = os.getenv("RERANK_ENABLED", "false").casefold() == "true"
     muse_base_url = os.getenv("MUSE_BASE_URL", "").rstrip("/")

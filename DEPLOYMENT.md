@@ -1,13 +1,12 @@
 # Déploiement public
 
-Guide autonome pour publier le frontend Vue sur Vercel et l’API FastAPI sur Render Free. Le code métier du RAG ne change pas pour le déploiement : l’index FAISS v1 est livré dans l’image, et le calcul des embeddings de requête est délégué à un endpoint distant compatible OpenAI.
+Guide autonome pour publier le frontend Vue sur Vercel et l’API FastAPI sur Render Free. Pour éviter les coûts d’inférence, Render exécute la recherche lexicale BM25 seule : aucun endpoint d’embeddings ni modèle d’embedding n’est chargé en production. Cette configuration réduit le rappel sémantique par rapport à la recherche hybride locale.
 
 ## Hypothèses et points à confirmer
 
 - Le dépôt GitHub contient les fichiers de ce projet, notamment `render.yaml` à sa racine et les artefacts versionnés `backend/artifacts/v1/`.
-- L’index a été construit avec `intfloat/multilingual-e5-base` en 768 dimensions. L’API distante doit servir un modèle strictement compatible avec les mêmes poids, tokenizer et préfixe `query:`; un modèle seulement de même dimension ne suffit pas.
-- Le fournisseur d’embeddings expose `POST /v1/embeddings` au format OpenAI (`{"model": "...", "input": ["..."]}`) et retourne des vecteurs de 768 valeurs.
-- Les URLs et identifiants des fournisseurs Muse, Guard et embeddings, ainsi que leurs credentials, sont à obtenir auprès des fournisseurs. Ils ne sont pas fournis dans le dépôt.
+- Le manifeste de l’index correspond à `intfloat/multilingual-e5-base` en 768 dimensions. L’index FAISS reste livré et vérifié, mais la recherche dense est désactivée sur Render par `DENSE_RETRIEVAL_ENABLED=false`.
+- Les URLs et credentials des fournisseurs Muse et Guard sont à configurer dans Render. Ils ne doivent jamais être commitées dans le dépôt.
 - La redistribution du texte intégral du PDF au moyen de l’index commité doit être autorisée. Vérifier également que les conditions des fournisseurs autorisent cet usage.
 - Le nom de modèle Guard et les routes des fournisseurs déjà configurés localement doivent être confirmés avant la démo. Le chemin Vercel/Render ne peut être rendu public sans comptes associés au dépôt GitHub.
 
@@ -45,13 +44,11 @@ Ne pas ajouter le PDF original ni les fichiers `.env`. Le dossier `backend/artif
 
    | Variable | Valeur |
    | --- | --- |
-   | `EMBEDDING_BASE_URL` | Hôte ou chemin `/v1` du fournisseur OpenAI-compatible |
-   | `EMBEDDING_API_KEY` | Clé d’accès au service d’embeddings; facultative si le fournisseur n’exige pas d’authentification |
    | `CORS_ORIGINS` | URL exacte du frontend Vercel et, pour le développement local, `http://localhost:5173` |
    | `MUSE_BASE_URL`, `MUSE_API_KEY` | URL et clé du fournisseur Muse |
    | `LLAMA_GUARD_BASE_URL`, `LLAMA_GUARD_API_KEY`, `LLAMA_GUARD_MODEL` | URL, clé et modèle du fournisseur Guard |
 
-   `EMBEDDING_API_MODEL` est préconfiguré au nom correspondant au manifeste. Si le fournisseur emploie un identifiant différent, le remplacer seulement après avoir vérifié que le modèle correspond exactement aux embeddings de l’index.
+   `DENSE_RETRIEVAL_ENABLED=false` est préconfiguré pour Render. Aucune clé Hugging Face ni aucun crédit d’embedding n’est nécessaire.
 
 4. Attendre la fin du build et noter l’URL `https://…onrender.com`. Le health check Render utilise `GET /health`, qui n’appelle aucun fournisseur. Vérifier ensuite `GET /api/v1/health/ready`; il doit répondre 200 après configuration des services et de l’index.
 
@@ -75,10 +72,10 @@ Depuis la racine du dépôt, construire l’image (Docker Engine doit être dém
 docker build --platform linux/amd64 -t senegal-press-rag-api -f backend/Dockerfile backend
 ```
 
-PyTorch est installé avant les dépendances applicatives depuis l’index officiel CPU; aucune wheel CUDA n’est demandée. Pour vérifier le démarrage et le health check sans credentials externes :
+L’image de production ne contient pas PyTorch ni Sentence Transformers : aucun modèle d’embedding n’est chargé. Pour vérifier le démarrage et le health check sans credentials externes :
 
 ```bash
-docker run --rm -e APP_ENV=development -p 10000:10000 senegal-press-rag-api
+docker run --rm -p 10000:10000 senegal-press-rag-api
 ```
 
 Dans un autre terminal :
@@ -90,10 +87,11 @@ curl -i http://localhost:10000/health
 La réponse attendue est HTTP 200 avec `"index_loaded": true`. Pour tester un appel RAG complet, configurer localement les URLs et secrets dans `.env` (ne jamais les commiter), puis lancer :
 
 ```bash
-docker run --rm --env-file .env -e PORT=10000 -p 10000:10000 senegal-press-rag-api
+docker run --rm --env-file .env -e DENSE_RETRIEVAL_ENABLED=false \
+  -e PORT=10000 -p 10000:10000 senegal-press-rag-api
 ```
 
-L’environnement local peut utiliser le modèle Sentence Transformers chargé en mémoire; en production, `APP_ENV=production` exige `EMBEDDING_BASE_URL` et n’instancie pas de modèle d’embedding local. Tester le chat :
+Pour le chat Docker, garder `DENSE_RETRIEVAL_ENABLED=false` (y compris si `.env` le définit à `true`) et configurer les variables Muse et Guard. Le retrieval en production utilise BM25 seul. Tester le chat :
 
 ```bash
 curl -sS http://localhost:10000/api/v1/chat \
@@ -112,4 +110,4 @@ Avec des fournisseurs valides, la réponse doit avoir `status: "answered"`, une 
 - Origine Vercel autorisée et requêtes du navigateur réussies.
 - Aucun secret, PDF source, fichier `.env` ou URL de développement codée en dur dans le frontend déployé.
 
-La disponibilité réelle des API externes, la compatibilité exacte du modèle distant avec les poids d’indexation, le build Docker et les URLs publiques doivent être validés avec les comptes et les credentials de déploiement. Aucun déploiement n’est effectué par ce guide.
+La disponibilité réelle des API Muse et Guard, le build Docker et les URLs publiques doivent être validés avec les comptes de déploiement. Aucun déploiement n’est effectué par ce guide.
