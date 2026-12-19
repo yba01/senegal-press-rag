@@ -51,6 +51,13 @@ Pour pointer vers un backend distant, définir `VITE_API_URL` au moment du build
 
 Swagger est disponible sur `/docs`. Le retrieval combine FAISS dense et BM25 lexical par fusion de rangs, avec le cross-encoder désactivé par défaut pour préserver la latence CPU (`RERANK_ENABLED=true` pour le réactiver), et transmet trois passages au maximum au générateur. L’API limite la génération à 300 tokens et demande une réponse en deux phrases maximum ; les références d’articles et de pages sont ajoutées par le backend depuis les métadonnées, pas inventées par le modèle. Le chat ne renvoie pas le texte intégral des articles. Les seuils `MIN_DENSE_SCORE` et `MIN_LEXICAL_SCORE` sont des valeurs initiales, à calibrer sur un jeu de questions annotées avant tout déploiement.
 
+## Démo en ligne
+
+- Frontend Vercel : `<A_REMPLIR>`
+- API Render : `<A_REMPLIR>`
+
+Le dépôt contient les configurations de déploiement, mais ces URLs ne seront actives qu’après la création des services Vercel/Render et la configuration des fournisseurs externes. Consulter [DEPLOYMENT.md](./DEPLOYMENT.md) pour les étapes et variables requises.
+
 ## Tests et déploiement
 
 ```bash
