@@ -50,6 +50,8 @@ Ne pas ajouter le PDF original ni les fichiers `.env`. Le dossier `backend/artif
 
    `DENSE_RETRIEVAL_ENABLED=false` est préconfiguré pour Render. Aucune clé Hugging Face ni aucun crédit d’embedding n’est nécessaire.
 
+   Les clés peuvent être ajoutées comme variables d’environnement ou dans un Secret File nommé `.env`. Pour le service Docker, Render monte ce fichier sous `/etc/secrets/.env`; le backend en lit uniquement les clés fournisseur et conserve les autres valeurs définies par Render.
+
 4. Attendre la fin du build et noter l’URL `https://…onrender.com`. Le health check Render utilise `GET /health`, qui n’appelle aucun fournisseur. Vérifier ensuite `GET /api/v1/health/ready`; il doit répondre 200 après configuration des services et de l’index.
 
 Les modèles sont open weights, mais leurs APIs hébergées peuvent appliquer des quotas et des frais. Vérifier les conditions et tarifs Groq/NVIDIA avant d’utiliser la démo.

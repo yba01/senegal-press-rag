@@ -3,10 +3,25 @@ from functools import lru_cache
 from pathlib import Path
 from typing import ClassVar
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
+RENDER_SECRET_ENV_FILE = Path("/etc/secrets/.env")
+_PROVIDER_SECRET_KEYS = ("LLM_API_KEY", "LLAMA_GUARD_API_KEY", "EMBEDDING_API_KEY")
 load_dotenv(ROOT_DIR / ".env")
+
+
+def _load_render_secret_file() -> None:
+    if not RENDER_SECRET_ENV_FILE.is_file():
+        return
+    secret_values = dotenv_values(RENDER_SECRET_ENV_FILE)
+    for key in _PROVIDER_SECRET_KEYS:
+        value = secret_values.get(key)
+        if value:
+            os.environ[key] = value
+
+
+_load_render_secret_file()
 
 
 def _path_from_env(name: str, default: str) -> Path:
