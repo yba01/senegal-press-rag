@@ -7,7 +7,21 @@ from dotenv import dotenv_values, load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 RENDER_SECRET_ENV_FILE = Path("/etc/secrets/.env")
-_PROVIDER_SECRET_KEYS = ("LLM_API_KEY", "LLAMA_GUARD_API_KEY", "EMBEDDING_API_KEY")
+_PROVIDER_CONFIG_KEYS = (
+    "LLM_BASE_URL",
+    "LLM_API_KEY",
+    "LLM_MODEL",
+    "LLM_TIMEOUT_SECONDS",
+    "LLM_MAX_TOKENS",
+    "LLAMA_GUARD_BASE_URL",
+    "LLAMA_GUARD_API_KEY",
+    "LLAMA_GUARD_MODEL",
+    "LLAMA_GUARD_TIMEOUT_SECONDS",
+    "EMBEDDING_BASE_URL",
+    "EMBEDDING_API_KEY",
+    "EMBEDDING_API_MODEL",
+    "EMBEDDING_TIMEOUT_SECONDS",
+)
 load_dotenv(ROOT_DIR / ".env")
 
 
@@ -15,7 +29,7 @@ def _load_render_secret_file() -> None:
     if not RENDER_SECRET_ENV_FILE.is_file():
         return
     secret_values = dotenv_values(RENDER_SECRET_ENV_FILE)
-    for key in _PROVIDER_SECRET_KEYS:
+    for key in _PROVIDER_CONFIG_KEYS:
         value = secret_values.get(key)
         if value:
             os.environ[key] = value
