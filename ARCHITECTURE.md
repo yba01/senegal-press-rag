@@ -14,7 +14,7 @@ Construire un assistant RAG qui :
 - cite systématiquement le ou les numéros d'articles et présente les extraits sources ;
 - distingue clairement le texte légal, son explication vulgarisée et les éventuelles limites d'interprétation ;
 - refuse de répondre lorsque le corpus ne permet pas d'établir une réponse suffisamment fiable ;
-- protège l'application par Llama Guard 4 en entrée et en sortie ;
+- protège l'application par NVIDIA Nemotron Safety Guard en entrée et en sortie ;
 - expose une démo publique stable, consultable par des recruteurs, avec une interface Vue.js légère.
 
 ### Principes non négociables
@@ -22,7 +22,7 @@ Construire un assistant RAG qui :
 2. **Citation exacte et traçable.** Toute réponse juridique doit référencer un article et des passages issus du PDF indexé.
 3. **Pas d'invention d'article.** Le numéro d'article provient des métadonnées extraites, jamais d'une génération libre.
 4. **Réponse prudente.** Si la récupération est faible, contradictoire ou incomplète, demander une précision ou signaler l'absence de fondement suffisant.
-5. **Sécurité en profondeur.** Llama Guard est un filtre, pas une garantie absolue. Ajouter validation des entrées, limitation de débit, protection contre prompt injection et contrôle de la sortie.
+5. **Sécurité en profondeur.** Nemotron Safety Guard est un filtre, pas une garantie absolue. Ajouter validation des entrées, limitation de débit, protection contre prompt injection et contrôle de la sortie.
 6. **Pas de conseil juridique personnalisé.** L'application explique le texte fourni et ne se substitue pas à un avocat ni à une interprétation officielle.
 7. **Reproductibilité.** Versionner le corpus, le pipeline, la configuration d'embedding, l'index et le jeu d'évaluation.
 
@@ -32,9 +32,8 @@ Construire un assistant RAG qui :
 
 | Élément | Décision / hypothèse | À confirmer |
 |---|---|---|
-| LLM | Muse Glimmer, appelé via endpoint fourni | URL exacte, identifiant du modèle, format de requête, limites de tokens, streaming, SLA et authentification |
-| Muse Glimmer | Modèle open-weight Meta de 30B ; ce nom ne signifie pas automatiquement qu'un endpoint API officiel gratuit existe | Le fournisseur de l'endpoint et son format OpenAI-compatible |
-| Modération | Llama Guard 4 (12B) via API distante fournie | Endpoint exact, format de réponse (`safe/unsafe` ou autre), catégories retournées, langues bien prises en charge, limites de débit |
+| LLM | `qwen/qwen3.8-27b` via l'API Groq | Vérifier disponibilité, quotas, tarifs et format OpenAI-compatible |
+| Modération | `nvidia/llama-3.1-nemotron-safety-guard-8b-v3` via NVIDIA NIM | Vérifier accès API, quotas, tarifs et couverture du français |
 | Corpus | PDF officiel ou copie fournie du Code de la Presse sénégalais | Authenticité, date/édition, présence de pages scannées, éventuelles annexes et rectificatifs |
 | Frontend | Vue.js 3 + Vite + TypeScript | Décision imposée par le porteur de projet |
 | Backend | FastAPI + Python | Décision imposée |
@@ -56,7 +55,7 @@ flowchart TD
     U[Utilisateur / recruteur] --> FE[Vue 3 + Vite<br/>Frontend public sur Vercel]
     FE -->|HTTPS /api| API[FastAPI sur Render]
     API --> RATE[Validation, limites de taille<br/>Rate limiting]
-    RATE --> GUARDIN[Llama Guard 4 API<br/>Contrôle prompt utilisateur]
+    RATE --> GUARDIN[NVIDIA Nemotron Safety Guard API<br/>Contrôle prompt utilisateur]
     GUARDIN -->|safe| QUERY[Préparation requête]
     GUARDIN -->|unsafe / erreur| REFUS1[Refus contrôlé]
     QUERY --> EMB[Embedding multilingue]
@@ -68,9 +67,9 @@ flowchart TD
     RERANK --> THRESH[Seuil de pertinence<br/>et couverture des sources]
     THRESH -->|Insuffisant| NOANS[Réponse : corpus insuffisant]
     THRESH -->|Suffisant| PROMPT[Prompt RAG strict<br/>contexte + références]
-    PROMPT --> LLM[Muse Glimmer API]
+    PROMPT --> LLM[Groq Qwen 3.8 27B API]
     LLM --> VALID[Validation structurelle<br/>articles / citations / longueur]
-    VALID --> GUARDOUT[Llama Guard 4 API<br/>Contrôle réponse]
+    VALID --> GUARDOUT[NVIDIA Nemotron Safety Guard API<br/>Contrôle réponse]
     GUARDOUT -->|safe + valide| RESP[Réponse + explication<br/>articles + extraits + sources]
     GUARDOUT -->|unsafe / erreur| REFUS2[Refus contrôlé]
     RESP --> FE
@@ -82,8 +81,8 @@ flowchart TD
 ### Composants
 - **Vue.js 3 / Vite / TypeScript :** interface SPA légère, déployée en site statique.
 - **FastAPI :** API, orchestration RAG, validation, sécurité, observabilité.
-- **Llama Guard 4 API :** classification du prompt avant traitement et de la réponse avant affichage.
-- **Muse Glimmer API :** génération d'une explication basée sur les seuls extraits fournis.
+- **NVIDIA Nemotron Safety Guard API :** classification du prompt avant traitement et de la réponse avant affichage.
+- **Groq Qwen 3.8 27B API :** génération d'une explication basée sur les seuls extraits fournis.
 - **FAISS :** index de vecteurs pour recherche dense.
 - **BM25 :** recherche lexicale complémentaire, utile pour les numéros d'articles, termes juridiques et expressions exactes.
 - **Reranker :** reclasse les candidats selon leur pertinence par rapport à la question.
@@ -148,7 +147,7 @@ Vue est imposé et constitue un choix pertinent pour une démo : bundle léger, 
 - URL de démonstration simple à partager avec les recruteurs ;
 - déploiement Git automatisable ;
 - credentials conservés côté backend ;
-- aucun GPU ni LLM local requis : Muse Glimmer et Llama Guard sont appelés via les endpoints API fournis.
+- aucun GPU ni LLM local requis : Qwen et Nemotron Safety Guard sont appelés via les APIs hébergées de Groq et NVIDIA.
 
 **Limites à documenter :**
 - Render Free peut mettre le service en veille après une période d'inactivité et provoquer un cold start ; la première requête peut être lente ou échouer si les timeouts sont trop courts ;
@@ -277,8 +276,8 @@ Le dépôt peut contenir un index de démonstration de petite taille si la licen
 ### 6.1 Étapes détaillées
 1. Le frontend envoie une question en français à `POST /api/v1/chat`.
 2. FastAPI valide la taille, le format, les caractères et le quota de requêtes.
-3. Llama Guard 4 API analyse le prompt utilisateur.
-4. Si `unsafe`, retourner un refus contrôlé et ne pas appeler embedding, retrieval ni Muse Glimmer.
+3. NVIDIA Nemotron Safety Guard API analyse le prompt utilisateur.
+4. Si `unsafe`, retourner un refus contrôlé et ne pas appeler embedding, retrieval ni le LLM.
 5. Si le service Guard est indisponible ou sa réponse illisible, **fail closed** : ne pas transmettre la requête au LLM ; retourner une erreur temporaire sûre.
 6. Normaliser la question sans changer son sens ; détecter les références explicites à un article.
 7. Encoder la question avec le même embedding que l'index (`query:`).
@@ -286,14 +285,14 @@ Le dépôt peut contenir un index de démonstration de petite taille si la licen
 9. Fusionner, dédupliquer, appliquer filtres éventuels et reranker.
 10. Évaluer la pertinence minimale et la couverture des passages. En cas d'insuffisance, renvoyer une réponse « je ne trouve pas de fondement suffisant dans le corpus fourni » sans générer d'explication juridique.
 11. Composer un prompt avec la question, les passages, leurs `article_number`, pages et identifiants de chunk.
-12. Appeler Muse Glimmer via l'endpoint configuré.
+12. Appeler Qwen via l'API Groq configurée.
 13. Parser/valider la sortie : présence des articles, sources, extraits référencés ; les numéros doivent correspondre aux chunks récupérés.
-14. Appeler Llama Guard 4 sur la réponse candidate.
+14. Appeler Nemotron Safety Guard sur la réponse candidate.
 15. Si réponse unsafe, retourner un refus générique. Si Guard indisponible, ne pas exposer la réponse candidate.
 16. Retourner le texte, l'explication, les articles cités, les extraits et les métadonnées de traçabilité.
 17. Journaliser les métriques non sensibles : durée par étape, nombre de chunks, statut Guard, statut retrieval, modèle et version d'index. Ne pas enregistrer les secrets ni le texte complet des questions par défaut.
 
-### 6.2 Prompt système Muse Glimmer
+### 6.2 Prompt système du LLM
 Le prompt de génération doit préciser :
 - tu es un assistant documentaire sur le Code de la Presse du Sénégal ;
 - réponds uniquement à partir des extraits de contexte fournis ;
@@ -338,8 +337,8 @@ Les `quotes` doivent être extraits directement des chunks, pas reformulés par 
 
 ## 7. Sécurité et modération
 
-### 7.1 Llama Guard 4
-Llama Guard 4 est indiqué comme modèle 12B multimodal de classification safety. Pour cette application, le contenu envoyé est textuel. Le modèle est décrit comme optimisé principalement pour l'anglais ; **la couverture et la fiabilité en français doivent être testées**, et le filtrage ne doit pas être considéré comme suffisant à lui seul.
+### 7.1 NVIDIA Nemotron Safety Guard
+Le modèle `nvidia/llama-3.1-nemotron-safety-guard-8b-v3` est appelé via l'API NVIDIA NIM compatible Chat Completions. Le backend attend une réponse JSON avec `User Safety` et, lors du contrôle de sortie, `Response Safety`. La couverture et la fiabilité en français doivent être testées; le filtrage ne doit pas être considéré comme suffisant à lui seul.
 
 Utiliser l'API distante configurée :
 - entrée : question utilisateur et, si nécessaire, contexte conversationnel limité ;
@@ -362,7 +361,7 @@ Utiliser l'API distante configurée :
 - Secrets uniquement dans variables d'environnement Render.
 - Pas d'exposition de stack traces ni de réponses provider brutes.
 - Timeout et retry limités ; ne pas répéter indéfiniment les appels facturés.
-- Désactiver le streaming de Muse Glimmer en V1 si cela empêche la modération complète avant affichage. La réponse ne doit pas être rendue visible avant le contrôle de sortie.
+- Désactiver le streaming du LLM en V1 si cela empêche la modération complète avant affichage. La réponse ne doit pas être rendue visible avant le contrôle de sortie.
 - Ne pas envoyer le PDF ou les passages du Code à un fournisseur externe autre que les services explicitement approuvés.
 - Ajouter une mention visible : « Démonstrateur documentaire, pas un avis juridique ».
 
@@ -397,7 +396,7 @@ senegal-press-rag/
 │   │   │       └── sources.py
 │   │   ├── services/
 │   │   │   ├── guard_client.py
-│   │   │   ├── muse_client.py
+│   │   │   ├── providers.py
 │   │   │   ├── embedding_service.py
 │   │   │   ├── retrieval_service.py
 │   │   │   ├── reranker_service.py
@@ -588,7 +587,7 @@ Une page responsive avec :
 ### 10.2 Comportement
 - désactiver l'envoi lorsque le champ est vide ou qu'une requête est en cours ;
 - afficher une erreur claire en cas de timeout ou de backend indisponible ;
-- ne pas afficher la réponse partielle Muse Glimmer avant le contrôle Llama Guard ;
+- ne pas afficher la réponse partielle du LLM avant le contrôle Nemotron Safety Guard ;
 - échappement et rendu texte sûr ; ne pas injecter de HTML généré par le LLM ;
 - permettre de copier une réponse avec ses références ;
 - sur mobile, citations lisibles et blocs repliables ;
@@ -633,17 +632,16 @@ RERANKER_MODEL=BAAI/bge-reranker-v2-m3
 RERANKER_ENDPOINT_URL=
 RERANKER_API_KEY=
 
-MUSE_BASE_URL=
-MUSE_API_KEY=
-MUSE_MODEL=
-MUSE_TIMEOUT_SECONDS=60
-MUSE_MAX_TOKENS=1200
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_API_KEY=<A_REMPLIR>
+LLM_MODEL=qwen/qwen3.8-27b
+LLM_TIMEOUT_SECONDS=60
+LLM_MAX_TOKENS=300
 
-LLAMA_GUARD_BASE_URL=
-LLAMA_GUARD_API_KEY=
-LLAMA_GUARD_MODEL=
+LLAMA_GUARD_BASE_URL=https://integrate.api.nvidia.com/v1
+LLAMA_GUARD_API_KEY=<A_REMPLIR>
+LLAMA_GUARD_MODEL=nvidia/llama-3.1-nemotron-safety-guard-8b-v3
 LLAMA_GUARD_TIMEOUT_SECONDS=20
-LLAMA_GUARD_FAIL_CLOSED=true
 
 MAX_QUESTION_CHARS=2000
 RATE_LIMIT_PER_MINUTE=10
@@ -655,9 +653,8 @@ VITE_API_BASE_URL=https://<backend-render-domain>
 ```
 
 ### Règles
-- `MUSE_BASE_URL` doit correspondre à l'endpoint fourni et son format documenté.
-- Si endpoint OpenAI-compatible, encapsuler l'appel derrière `muse_client.py` et utiliser `base_url`, `api_key`, `model` configurables.
-- L'API Llama Guard peut avoir un format différent : isoler son contrat dans `guard_client.py`, ne pas supposer OpenAI-compatible sans test.
+- `LLM_BASE_URL` et `LLAMA_GUARD_BASE_URL` définissent les endpoints Chat Completions Groq et NVIDIA NIM.
+- Garder les modèles configurables par `LLM_MODEL` et `LLAMA_GUARD_MODEL`; ne pas placer de clé dans le frontend.
 - Les secrets sont déclarés dans Render Dashboard / Secret Files ou variables protégées CI.
 - `VITE_*` est public au build : ne jamais y mettre un credential.
 - Ajouter une vérification de configuration au démarrage et échouer clairement si une variable obligatoire manque.
@@ -771,7 +768,7 @@ Objectifs sur un environnement stable, hors cold start Render :
 - chargement d'index au démarrage inférieur à 30 secondes pour la taille V1 ;
 - mémoire maximale mesurée et compatible avec l'instance déployée.
 
-Mesurer séparément : Guard input, embedding, FAISS, BM25, reranking, Muse Glimmer, Guard output et latence totale.
+Mesurer séparément : Guard input, embedding, FAISS, BM25, reranking, Qwen, Guard output et latence totale.
 
 ---
 
@@ -780,7 +777,7 @@ Mesurer séparément : Guard input, embedding, FAISS, BM25, reranking, Muse Glim
 ### Limites V1
 - Un seul PDF : les amendements, décrets, jurisprudence ou versions ultérieures ne sont pas couverts.
 - Parsing PDF susceptible de perdre la structure si le document est scanné ou mal formé.
-- Llama Guard 4 optimisé principalement pour l'anglais : performances de modération en français à évaluer.
+- Les performances de modération Nemotron en français restent à évaluer.
 - Les API externes impliquent coûts éventuels, quotas, latence et transmission de contenu aux fournisseurs.
 - Render Free peut s'endormir et présenter des cold starts ou des limites de ressources.
 - FAISS local ne fournit pas à lui seul sauvegarde, mise à jour multi-instance ni administration de corpus.
@@ -808,7 +805,7 @@ L'agent doit exécuter dans cet ordre :
 2. Inspecter le PDF réel ; produire un rapport parsing et une liste d'articles détectés.
 3. Implémenter l'ingestion et les validations de structure avant le backend de chat.
 4. Construire l'index dense et lexical, versionner le manifest.
-5. Implémenter les clients Muse Glimmer et Llama Guard derrière interfaces isolées et testables.
+5. Implémenter les clients LLM et Nemotron Safety Guard derrière interfaces isolées et testables.
 6. Implémenter retrieval hybride, reranking et seuil de preuve.
 7. Implémenter validation de réponse/citations et API FastAPI.
 8. Ajouter tests unitaires, intégration, sécurité et évaluation retrieval.
@@ -823,10 +820,8 @@ L'agent doit exécuter dans cet ordre :
 
 ## 16. Références techniques à consulter
 
-- Meta — Muse Glimmer overview : https://dev.meta.ai/docs/muse-glimmer
-- Meta — Muse Glimmer inference / endpoints : https://dev.meta.ai/docs/muse-glimmer/deploy
-- Hugging Face — Muse Glimmer hosted Inference Endpoints : https://huggingface.co/blog/muse-glimmer
-- Meta — Llama Guard 4 model card & prompt formats : https://dev.meta.ai/llama/docs/model-cards-and-prompt-formats/llama-guard-4
+- Groq — API documentation: https://console.groq.com/docs
+- NVIDIA — API catalog: https://build.nvidia.com/
 - Hugging Face — Spaces overview et ressources : https://huggingface.co/docs/hub/spaces-overview
 - Sentence Transformers — documentation des modèles d'embedding et reranking : https://www.sbert.net/
 - FAISS — documentation : https://github.com/facebookresearch/faiss

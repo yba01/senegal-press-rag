@@ -26,22 +26,22 @@ services:
         value: "false"
       - key: RERANK_ENABLED
         value: "false"
-      - key: MUSE_BASE_URL
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_API_KEY
         sync: false
-      - key: MUSE_API_KEY
-        sync: false
-      - key: MUSE_MODEL
-        value: muse-glimmer
-      - key: MUSE_TIMEOUT_SECONDS
+      - key: LLM_MODEL
+        value: qwen/qwen3.8-27b
+      - key: LLM_TIMEOUT_SECONDS
         value: "60"
-      - key: MUSE_MAX_TOKENS
+      - key: LLM_MAX_TOKENS
         value: "300"
       - key: LLAMA_GUARD_BASE_URL
-        sync: false
+        value: https://integrate.api.nvidia.com/v1
       - key: LLAMA_GUARD_API_KEY
         sync: false
       - key: LLAMA_GUARD_MODEL
-        sync: false
+        value: nvidia/llama-3.1-nemotron-safety-guard-8b-v3
       - key: LLAMA_GUARD_TIMEOUT_SECONDS
         value: "20"
       - key: CORS_ORIGINS

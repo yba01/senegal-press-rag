@@ -7,7 +7,7 @@ Application de consultation du Code de la Presse (loi n° 2017-27 du 13 juillet 
 - Python 3.10 ou plus récent ;
 - Node.js 20 ou plus récent ;
 - le PDF source `code-presse-senegal.pdf` à la racine (ou un chemin défini par `PDF_PATH`) ;
-- un endpoint compatible OpenAI Chat Completions pour Muse Glimmer et un endpoint Guard qui retourne `safe` ou `unsafe`.
+- des clés d’API pour Groq (`qwen/qwen3.8-27b`) et NVIDIA NIM (`nvidia/llama-3.1-nemotron-safety-guard-8b-v3`). Ces modèles sont open weights, mais l’inférence est hébergée par les fournisseurs.
 
 Le PDF d’origine est ignoré par Git : son statut de redistribution doit être confirmé avant publication. Aucun endpoint ni credential n’est fourni dans le dépôt. Le backend échoue de manière fermée si le Guard ou le générateur n’est pas configuré.
 
@@ -25,11 +25,11 @@ python scripts/ingest_pdf.py
 uvicorn app.main:app --reload
 ```
 
-Les URLs de base Muse/Guard peuvent être l’hôte seul ou se terminer par `/v1` ; les clients construisent la route `/v1/chat/completions`. `MUSE_MODEL` doit correspondre à un identifiant exposé par le fournisseur (ici `muse-glimmer`). PyTorch est installé séparément depuis l’index officiel CPU afin d’éviter les grandes dépendances CUDA sur les environnements CPU. L’extra `embeddings` contient Sentence Transformers et s’installe après PyTorch. `pip install -e '.[dev]'` installe le socle API et les outils de développement, mais la recherche dense locale et l’ingestion nécessitent aussi l’extra `embeddings`.
+Les URLs de base `LLM_BASE_URL` et `LLAMA_GUARD_BASE_URL` peuvent se terminer par `/v1` ; les clients construisent la route `/v1/chat/completions`. Le Guard NVIDIA renvoie un verdict JSON (`User Safety` et, pour les réponses, `Response Safety`). PyTorch est installé séparément depuis l’index officiel CPU afin d’éviter les grandes dépendances CUDA sur les environnements CPU. L’extra `embeddings` contient Sentence Transformers et s’installe après PyTorch. `pip install -e '.[dev]'` installe le socle API et les outils de développement, mais la recherche dense locale et l’ingestion nécessitent aussi l’extra `embeddings`.
 
 Les modèles `intfloat/multilingual-e5-base` et `BAAI/bge-reranker-v2-m3` sont téléchargés lors de l’indexation et de la première recherche. Le pipeline écrit `faiss.index`, `chunks.jsonl`, `manifest.json` et `ingestion_report.json` dans `backend/artifacts/v1/`. Il arrête l’ingestion si aucun texte/article n’est extrait. Les gros articles sont découpés sans mélanger les numéros d’article. L’extraction vérifiée sur le PDF fourni détecte 58 pages et 233 articles, sans doublon ni numéro manquant ; l’index vectoriel doit encore être construit par la commande d’ingestion.
 
-Configurer ensuite `MUSE_BASE_URL`, `MUSE_API_KEY`, `MUSE_MODEL`, `LLAMA_GUARD_BASE_URL`, `LLAMA_GUARD_API_KEY` et `LLAMA_GUARD_MODEL` dans `.env`. Les URLs de base doivent exposer `POST /chat/completions`. Le format exact des fournisseurs doit être vérifié avant déploiement.
+Configurer ensuite `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLAMA_GUARD_BASE_URL`, `LLAMA_GUARD_API_KEY` et `LLAMA_GUARD_MODEL` dans `.env`. Les clés restent locales ou dans les variables du fournisseur d’hébergement; ne jamais les commiter. Le modèle Groq est actuellement en preview et les services d’inférence peuvent appliquer quotas et tarifs.
 
 Dans un autre terminal :
 

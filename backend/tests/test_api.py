@@ -21,9 +21,9 @@ def test_ready_does_not_require_embedding_provider_when_dense_retrieval_is_disab
         guard_base_url="https://guard.example",
         guard_api_key="guard-key",
         guard_model="guard-model",
-        muse_base_url="https://muse.example",
-        muse_api_key="muse-key",
-        muse_model="muse-model",
+        llm_base_url="https://llm.example",
+        llm_api_key="llm-key",
+        llm_model="llm-model",
     )
     monkeypatch.setattr(main, "settings", settings)
     monkeypatch.setattr(main, "store", SimpleNamespace(loaded=True))
@@ -70,17 +70,17 @@ def test_chat_returns_concise_answer_and_article_page_references(monkeypatch):
 
     class FakeGuard:
         @staticmethod
-        async def is_safe(_text):
+        async def is_safe(_text, _response_text=None):
             return True
 
-    class FakeMuse:
+    class FakeLLM:
         @staticmethod
         async def answer(_question, _passages):
             return "L’entreprise doit respecter les obligations prévues par le Code."
 
     monkeypatch.setattr(main, "store", FakeStore())
     monkeypatch.setattr(main, "guard", FakeGuard())
-    monkeypatch.setattr(main, "muse", FakeMuse())
+    monkeypatch.setattr(main, "llm", FakeLLM())
 
     response = client.post(
         "/api/v1/chat",

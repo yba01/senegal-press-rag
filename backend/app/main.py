@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.providers import GuardClient, MuseClient, ProviderError
+from app.providers import GuardClient, LLMClient, ProviderError
 from app.retrieval import IndexStore, detect_article_filter
 from app.schemas import (
     ArticleReference,
@@ -41,12 +41,12 @@ guard = GuardClient(
     settings.guard_model,
     settings.guard_timeout_seconds,
 )
-muse = MuseClient(
-    settings.muse_base_url,
-    settings.muse_api_key,
-    settings.muse_model,
-    settings.muse_timeout_seconds,
-    settings.muse_max_tokens,
+llm = LLMClient(
+    settings.llm_base_url,
+    settings.llm_api_key,
+    settings.llm_model,
+    settings.llm_timeout_seconds,
+    settings.llm_max_tokens,
 )
 rate_lock = Lock()
 request_times: dict[str, deque[float]] = defaultdict(deque)
@@ -132,9 +132,9 @@ def ready() -> dict[str, str]:
         settings.guard_base_url,
         settings.guard_api_key,
         settings.guard_model,
-        settings.muse_base_url,
-        settings.muse_api_key,
-        settings.muse_model,
+        settings.llm_base_url,
+        settings.llm_api_key,
+        settings.llm_model,
     )
     if settings.app_env == "production" and settings.dense_retrieval_enabled:
         required_services += (settings.embedding_base_url, settings.embedding_api_model)
@@ -206,7 +206,7 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
                 request_id=request_id,
                 index_version=settings.index_version,
             )
-        answer = await muse.answer(question, passages)
+        answer = await llm.answer(question, passages)
 
         by_article: dict[str, list[dict]] = defaultdict(list)
         for passage in passages:
@@ -215,7 +215,7 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
         citation_text = " ; ".join(_format_citation(article) for article in article_references)
         answer_with_citations = f"{answer}\n\nRéférences : {citation_text}."
 
-        if not await guard.is_safe(answer_with_citations):
+        if not await guard.is_safe(question, answer_with_citations):
             return ChatResponse(
                 status="refused",
                 answer="La réponse n'a pas pu être affichée après le contrôle de sécurité.",

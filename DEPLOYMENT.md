@@ -6,9 +6,9 @@ Guide autonome pour publier le frontend Vue sur Vercel et l’API FastAPI sur Re
 
 - Le dépôt GitHub contient les fichiers de ce projet, notamment `render.yaml` à sa racine et les artefacts versionnés `backend/artifacts/v1/`.
 - Le manifeste de l’index correspond à `intfloat/multilingual-e5-base` en 768 dimensions. L’index FAISS reste livré et vérifié, mais la recherche dense est désactivée sur Render par `DENSE_RETRIEVAL_ENABLED=false`.
-- Les URLs et credentials des fournisseurs Muse et Guard sont à configurer dans Render. Ils ne doivent jamais être commitées dans le dépôt.
+- Les modèles open weights Qwen et Nemotron sont appelés via les APIs hébergées de Groq et NVIDIA NIM; Render n’héberge aucun modèle. Les clés des deux fournisseurs doivent être configurées dans Render et ne jamais être commitées.
 - La redistribution du texte intégral du PDF au moyen de l’index commité doit être autorisée. Vérifier également que les conditions des fournisseurs autorisent cet usage.
-- Le nom de modèle Guard et les routes des fournisseurs déjà configurés localement doivent être confirmés avant la démo. Le chemin Vercel/Render ne peut être rendu public sans comptes associés au dépôt GitHub.
+- Les noms de modèles et routes sont configurés ci-dessous; les clés et l’accès effectif aux modèles doivent encore être validés avec les comptes fournisseurs. Le chemin Vercel/Render ne peut être rendu public sans comptes associés au dépôt GitHub.
 
 ## 1. Construire et versionner l’index
 
@@ -45,12 +45,14 @@ Ne pas ajouter le PDF original ni les fichiers `.env`. Le dossier `backend/artif
    | Variable | Valeur |
    | --- | --- |
    | `CORS_ORIGINS` | URL exacte du frontend Vercel et, pour le développement local, `http://localhost:5173` |
-   | `MUSE_BASE_URL`, `MUSE_API_KEY` | URL et clé du fournisseur Muse |
-   | `LLAMA_GUARD_BASE_URL`, `LLAMA_GUARD_API_KEY`, `LLAMA_GUARD_MODEL` | URL, clé et modèle du fournisseur Guard |
+   | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | API Groq, clé et identifiant du modèle Qwen |
+   | `LLAMA_GUARD_BASE_URL`, `LLAMA_GUARD_API_KEY`, `LLAMA_GUARD_MODEL` | API NVIDIA NIM, clé et identifiant du modèle Nemotron Safety Guard |
 
    `DENSE_RETRIEVAL_ENABLED=false` est préconfiguré pour Render. Aucune clé Hugging Face ni aucun crédit d’embedding n’est nécessaire.
 
 4. Attendre la fin du build et noter l’URL `https://…onrender.com`. Le health check Render utilise `GET /health`, qui n’appelle aucun fournisseur. Vérifier ensuite `GET /api/v1/health/ready`; il doit répondre 200 après configuration des services et de l’index.
+
+Les modèles sont open weights, mais leurs APIs hébergées peuvent appliquer des quotas et des frais. Vérifier les conditions et tarifs Groq/NVIDIA avant d’utiliser la démo.
 
 L’instance Free peut s’endormir et prendre environ une minute à redémarrer. Le disque n’est pas persistant : l’index est livré dans chaque image. Aucun cron de réveil n’est configuré.
 
@@ -91,7 +93,7 @@ docker run --rm --env-file .env -e DENSE_RETRIEVAL_ENABLED=false \
   -e PORT=10000 -p 10000:10000 senegal-press-rag-api
 ```
 
-Pour le chat Docker, garder `DENSE_RETRIEVAL_ENABLED=false` (y compris si `.env` le définit à `true`) et configurer les variables Muse et Guard. Le retrieval en production utilise BM25 seul. Tester le chat :
+Pour le chat Docker, garder `DENSE_RETRIEVAL_ENABLED=false` (y compris si `.env` le définit à `true`) et configurer les variables `LLM_*` et `LLAMA_GUARD_*`. Le retrieval en production utilise BM25 seul. Tester le chat :
 
 ```bash
 curl -sS http://localhost:10000/api/v1/chat \
@@ -110,4 +112,4 @@ Avec des fournisseurs valides, la réponse doit avoir `status: "answered"`, une 
 - Origine Vercel autorisée et requêtes du navigateur réussies.
 - Aucun secret, PDF source, fichier `.env` ou URL de développement codée en dur dans le frontend déployé.
 
-La disponibilité réelle des API Muse et Guard, le build Docker et les URLs publiques doivent être validés avec les comptes de déploiement. Aucun déploiement n’est effectué par ce guide.
+La disponibilité réelle des API Groq et NVIDIA NIM, le build Docker et les URLs publiques doivent être validés avec les comptes de déploiement. Aucun déploiement n’est effectué par ce guide.

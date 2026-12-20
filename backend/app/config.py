@@ -31,11 +31,11 @@ class Settings:
     dense_retrieval_enabled = os.getenv("DENSE_RETRIEVAL_ENABLED", "true").casefold() == "true"
     reranker_model = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
     rerank_enabled = os.getenv("RERANK_ENABLED", "false").casefold() == "true"
-    muse_base_url = os.getenv("MUSE_BASE_URL", "").rstrip("/")
-    muse_api_key = os.getenv("MUSE_API_KEY", "")
-    muse_model = os.getenv("MUSE_MODEL", "")
-    muse_timeout_seconds = float(os.getenv("MUSE_TIMEOUT_SECONDS", "60"))
-    muse_max_tokens = int(os.getenv("MUSE_MAX_TOKENS", "300"))
+    llm_base_url = os.getenv("LLM_BASE_URL", "").rstrip("/")
+    llm_api_key = os.getenv("LLM_API_KEY", "")
+    llm_model = os.getenv("LLM_MODEL", "")
+    llm_timeout_seconds = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
+    llm_max_tokens = int(os.getenv("LLM_MAX_TOKENS", "300"))
     guard_base_url = os.getenv("LLAMA_GUARD_BASE_URL", "").rstrip("/")
     guard_api_key = os.getenv("LLAMA_GUARD_API_KEY", "")
     guard_model = os.getenv("LLAMA_GUARD_MODEL", "")
