@@ -6,7 +6,7 @@ Guide autonome pour publier le frontend Vue sur Vercel et l’API FastAPI sur Re
 
 - Le dépôt GitHub contient les fichiers de ce projet, notamment `render.yaml` à sa racine et les artefacts versionnés `backend/artifacts/v1/`.
 - Le manifeste de l’index correspond à `intfloat/multilingual-e5-base` en 768 dimensions. L’index FAISS reste livré et vérifié, mais la recherche dense est désactivée sur Render par `DENSE_RETRIEVAL_ENABLED=false`.
-- Les modèles open weights Qwen et Nemotron sont appelés via les APIs hébergées de Groq et NVIDIA NIM; Render n’héberge aucun modèle. Les clés des deux fournisseurs doivent être configurées dans Render et ne jamais être commitées.
+- Gemini 2.5 Flash est appelé via l’API Gemini de Google et GPT-OSS-Safeguard 20B via l’API Groq; Render n’héberge aucun modèle. Les clés Google et Groq doivent être configurées dans Render et ne jamais être commitées.
 - La redistribution du texte intégral du PDF au moyen de l’index commité doit être autorisée. Vérifier également que les conditions des fournisseurs autorisent cet usage.
 - Les noms de modèles et routes sont configurés ci-dessous; les clés et l’accès effectif aux modèles doivent encore être validés avec les comptes fournisseurs. Le chemin Vercel/Render ne peut être rendu public sans comptes associés au dépôt GitHub.
 
@@ -40,21 +40,22 @@ Ne pas ajouter le PDF original ni les fichiers `.env`. Le dossier `backend/artif
 
 1. Pousser la branche contenant les fichiers de déploiement et l’index vers GitHub.
 2. Dans Render, créer un **Blueprint** à partir de ce dépôt et sélectionner `render.yaml` à la racine. Le service utilise le plan Free, la région Frankfurt et l’image construite depuis `backend/Dockerfile`.
-3. Renseigner les variables marquées `sync: false` dans le tableau de bord Render. Les valeurs sont des URLs/identifiants fournis par les services, jamais des valeurs à commiter :
+3. Renseigner les deux clés marquées `sync: false` dans le tableau de bord Render :
 
    | Variable | Valeur |
    | --- | --- |
-   | `CORS_ORIGINS` | URL exacte du frontend Vercel et, pour le développement local, `http://localhost:5173` |
-   | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | API Groq, clé et identifiant du modèle Qwen |
-   | `LLAMA_GUARD_BASE_URL`, `LLAMA_GUARD_API_KEY`, `LLAMA_GUARD_MODEL` | API NVIDIA NIM, clé et identifiant du modèle Nemotron Safety Guard |
+   | `LLM_API_KEY` | Clé Gemini Google |
+   | `LLAMA_GUARD_API_KEY` | Clé Groq |
+
+   Le Blueprint fixe les URLs et modèles fournisseur et autorise l’origine `https://senegal-press-rag.vercel.app` dans CORS.
 
    `DENSE_RETRIEVAL_ENABLED=false` est préconfiguré pour Render. Aucune clé Hugging Face ni aucun crédit d’embedding n’est nécessaire.
 
-   Les paramètres des fournisseurs peuvent être ajoutés comme variables d’environnement ou dans un Secret File nommé `.env`. Pour le service Docker, Render monte ce fichier sous `/etc/secrets/.env`; le backend y lit la configuration LLM/Guard/embeddings, sans remplacer les réglages de production Render (`APP_ENV`, CORS et retrieval dense).
+   Le Secret File nommé `.env` sert aux clés `LLM_API_KEY` (Google) et `LLAMA_GUARD_API_KEY` (Groq). Le service Render monte ce fichier sous `/etc/secrets/.env`. Les URL, identifiants de modèles et paramètres de runtime proviennent des variables Render définies par le Blueprint; les anciennes valeurs de ces paramètres dans le Secret File sont ignorées.
 
 4. Attendre la fin du build et noter l’URL `https://…onrender.com`. Le health check Render utilise `GET /health`, qui n’appelle aucun fournisseur. Vérifier ensuite `GET /api/v1/health/ready`; il doit répondre 200 après configuration des services et de l’index.
 
-Les modèles sont open weights, mais leurs APIs hébergées peuvent appliquer des quotas et des frais. Vérifier les conditions et tarifs Groq/NVIDIA avant d’utiliser la démo.
+Les APIs hébergées peuvent appliquer des quotas et des frais. Vérifier les conditions et tarifs Google/Groq avant d’utiliser la démo. `gemini-2.5-flash` renvoie 404 pour ce projet; `gemini-flash-lite-latest` a répondu 200 lors du test local.
 
 L’instance Free peut s’endormir et prendre environ une minute à redémarrer. Le disque n’est pas persistant : l’index est livré dans chaque image. Aucun cron de réveil n’est configuré.
 
@@ -62,7 +63,7 @@ L’instance Free peut s’endormir et prendre environ une minute à redémarrer
 
 1. Importer le même dépôt dans Vercel.
 2. Définir **Root Directory** sur `frontend`. `frontend/vercel.json` fixe `npm ci`, `npm run build` et le dossier de sortie `dist`.
-3. Ajouter `VITE_API_URL` dans les environnements Vercel (Production et Preview si nécessaire), par exemple `https://<A_REMPLIR>.onrender.com`. Cette valeur est une URL publique, pas un secret.
+3. `frontend/.env.production` fournit `VITE_API_URL=https://senegal-press-rag-api.onrender.com` pour le build. Cette URL est publique, pas un secret. Vercel peut aussi la définir dans les variables d’environnement Production et Preview.
 4. Déployer et noter l’URL du site Vercel.
 5. Ajouter cette origine exacte à `CORS_ORIGINS` dans Render, en la séparant des origines localhost par une virgule, puis redéployer l’API.
 
@@ -114,4 +115,4 @@ Avec des fournisseurs valides, la réponse doit avoir `status: "answered"`, une 
 - Origine Vercel autorisée et requêtes du navigateur réussies.
 - Aucun secret, PDF source, fichier `.env` ou URL de développement codée en dur dans le frontend déployé.
 
-La disponibilité réelle des API Groq et NVIDIA NIM, le build Docker et les URLs publiques doivent être validés avec les comptes de déploiement. Aucun déploiement n’est effectué par ce guide.
+La disponibilité réelle des API Gemini et Groq, le build Docker et les URLs publiques doivent être validés avec les comptes de déploiement. Aucun déploiement n’est effectué par ce guide.

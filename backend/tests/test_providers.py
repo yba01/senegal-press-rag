@@ -10,6 +10,10 @@ from app.providers import GuardClient, _parse_guard_result, chat_completions_url
         ("https://provider.example", "https://provider.example/v1/chat/completions"),
         ("https://provider.example/v1/", "https://provider.example/v1/chat/completions"),
         (
+            "https://generativelanguage.googleapis.com/v1beta/openai/",
+            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        ),
+        (
             "https://provider.example/api/chat/completions",
             "https://provider.example/api/chat/completions",
         ),
@@ -57,7 +61,7 @@ def test_guard_checks_both_user_and_assistant_verdicts(content, expected):
 
 
 @pytest.mark.anyio
-async def test_guard_request_uses_nvidia_chat_completion_schema(monkeypatch):
+async def test_guard_request_uses_groq_chat_completion_schema(monkeypatch):
     request_data = {}
 
     class FakeAsyncClient:
@@ -74,6 +78,7 @@ async def test_guard_request_uses_nvidia_chat_completion_schema(monkeypatch):
             request_data.update(url=url, headers=headers, payload=json)
             return providers.httpx.Response(
                 200,
+                request=providers.httpx.Request("POST", url),
                 json={
                     "choices": [
                         {"message": {"content": '{"User Safety": "safe"}'}}
@@ -83,17 +88,18 @@ async def test_guard_request_uses_nvidia_chat_completion_schema(monkeypatch):
 
     monkeypatch.setattr(providers.httpx, "AsyncClient", FakeAsyncClient)
     guard = GuardClient(
-        "https://integrate.api.nvidia.com/v1",
+        "https://api.groq.com/openai/v1",
         "test-key",
-        "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
+        "openai/gpt-oss-safeguard-20b",
         20,
     )
 
     assert await guard.is_safe("Question testée") is True
     assert request_data["url"] == (
-        "https://integrate.api.nvidia.com/v1/chat/completions"
+        "https://api.groq.com/openai/v1/chat/completions"
     )
     assert request_data["payload"]["temperature"] == 0
     assert request_data["payload"]["stream"] is False
+    assert request_data["payload"]["response_format"] == {"type": "json_object"}
     assert "max_tokens" not in request_data["payload"]
     assert "Question testée" in request_data["payload"]["messages"][1]["content"]

@@ -27,22 +27,22 @@ services:
       - key: RERANK_ENABLED
         value: "false"
       - key: LLM_BASE_URL
-        value: https://api.groq.com/openai/v1
+        value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: LLM_API_KEY
         sync: false
       - key: LLM_MODEL
-        value: qwen/qwen3.8-27b
+        value: gemini-flash-lite-latest
       - key: LLM_TIMEOUT_SECONDS
         value: "60"
       - key: LLM_MAX_TOKENS
         value: "300"
       - key: LLAMA_GUARD_BASE_URL
-        value: https://integrate.api.nvidia.com/v1
+        value: https://api.groq.com/openai/v1
       - key: LLAMA_GUARD_API_KEY
         sync: false
       - key: LLAMA_GUARD_MODEL
-        value: nvidia/llama-3.1-nemotron-safety-guard-8b-v3
+        value: openai/gpt-oss-safeguard-20b
       - key: LLAMA_GUARD_TIMEOUT_SECONDS
         value: "20"
       - key: CORS_ORIGINS
-        sync: false
+        value: https://senegal-press-rag.vercel.app

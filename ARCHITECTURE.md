@@ -14,7 +14,7 @@ Construire un assistant RAG qui :
 - cite systématiquement le ou les numéros d'articles et présente les extraits sources ;
 - distingue clairement le texte légal, son explication vulgarisée et les éventuelles limites d'interprétation ;
 - refuse de répondre lorsque le corpus ne permet pas d'établir une réponse suffisamment fiable ;
-- protège l'application par NVIDIA Nemotron Safety Guard en entrée et en sortie ;
+- protège l'application par Groq GPT-OSS-Safeguard 20B en entrée et en sortie ;
 - expose une démo publique stable, consultable par des recruteurs, avec une interface Vue.js légère.
 
 ### Principes non négociables
@@ -22,7 +22,7 @@ Construire un assistant RAG qui :
 2. **Citation exacte et traçable.** Toute réponse juridique doit référencer un article et des passages issus du PDF indexé.
 3. **Pas d'invention d'article.** Le numéro d'article provient des métadonnées extraites, jamais d'une génération libre.
 4. **Réponse prudente.** Si la récupération est faible, contradictoire ou incomplète, demander une précision ou signaler l'absence de fondement suffisant.
-5. **Sécurité en profondeur.** Nemotron Safety Guard est un filtre, pas une garantie absolue. Ajouter validation des entrées, limitation de débit, protection contre prompt injection et contrôle de la sortie.
+5. **Sécurité en profondeur.** GPT-OSS-Safeguard 20B est un filtre, pas une garantie absolue. Ajouter validation des entrées, limitation de débit, protection contre prompt injection et contrôle de la sortie.
 6. **Pas de conseil juridique personnalisé.** L'application explique le texte fourni et ne se substitue pas à un avocat ni à une interprétation officielle.
 7. **Reproductibilité.** Versionner le corpus, le pipeline, la configuration d'embedding, l'index et le jeu d'évaluation.
 
@@ -32,8 +32,8 @@ Construire un assistant RAG qui :
 
 | Élément | Décision / hypothèse | À confirmer |
 |---|---|---|
-| LLM | `qwen/qwen3.8-27b` via l'API Groq | Vérifier disponibilité, quotas, tarifs et format OpenAI-compatible |
-| Modération | `nvidia/llama-3.1-nemotron-safety-guard-8b-v3` via NVIDIA NIM | Vérifier accès API, quotas, tarifs et couverture du français |
+| LLM | `gemini-flash-lite-latest` via l'API Gemini de Google | Vérifier disponibilité, quotas, tarifs et format OpenAI-compatible |
+| Modération | `openai/gpt-oss-safeguard-20b` via Groq | Vérifier accès API, quotas, tarifs et couverture du français |
 | Corpus | PDF officiel ou copie fournie du Code de la Presse sénégalais | Authenticité, date/édition, présence de pages scannées, éventuelles annexes et rectificatifs |
 | Frontend | Vue.js 3 + Vite + TypeScript | Décision imposée par le porteur de projet |
 | Backend | FastAPI + Python | Décision imposée |
@@ -55,7 +55,7 @@ flowchart TD
     U[Utilisateur / recruteur] --> FE[Vue 3 + Vite<br/>Frontend public sur Vercel]
     FE -->|HTTPS /api| API[FastAPI sur Render]
     API --> RATE[Validation, limites de taille<br/>Rate limiting]
-    RATE --> GUARDIN[NVIDIA Nemotron Safety Guard API<br/>Contrôle prompt utilisateur]
+    RATE --> GUARDIN[Groq GPT-OSS-Safeguard 20B API<br/>Contrôle prompt utilisateur]
     GUARDIN -->|safe| QUERY[Préparation requête]
     GUARDIN -->|unsafe / erreur| REFUS1[Refus contrôlé]
     QUERY --> EMB[Embedding multilingue]
@@ -67,9 +67,9 @@ flowchart TD
     RERANK --> THRESH[Seuil de pertinence<br/>et couverture des sources]
     THRESH -->|Insuffisant| NOANS[Réponse : corpus insuffisant]
     THRESH -->|Suffisant| PROMPT[Prompt RAG strict<br/>contexte + références]
-    PROMPT --> LLM[Groq Qwen 3.8 27B API]
+    PROMPT --> LLM[Google Gemini 2.5 Flash API]
     LLM --> VALID[Validation structurelle<br/>articles / citations / longueur]
-    VALID --> GUARDOUT[NVIDIA Nemotron Safety Guard API<br/>Contrôle réponse]
+    VALID --> GUARDOUT[Groq GPT-OSS-Safeguard 20B API<br/>Contrôle réponse]
     GUARDOUT -->|safe + valide| RESP[Réponse + explication<br/>articles + extraits + sources]
     GUARDOUT -->|unsafe / erreur| REFUS2[Refus contrôlé]
     RESP --> FE
@@ -81,8 +81,8 @@ flowchart TD
 ### Composants
 - **Vue.js 3 / Vite / TypeScript :** interface SPA légère, déployée en site statique.
 - **FastAPI :** API, orchestration RAG, validation, sécurité, observabilité.
-- **NVIDIA Nemotron Safety Guard API :** classification du prompt avant traitement et de la réponse avant affichage.
-- **Groq Qwen 3.8 27B API :** génération d'une explication basée sur les seuls extraits fournis.
+- **Groq GPT-OSS-Safeguard 20B API :** classification du prompt avant traitement et de la réponse avant affichage.
+- **Google Gemini 2.5 Flash API :** génération d'une explication basée sur les seuls extraits fournis.
 - **FAISS :** index de vecteurs pour recherche dense.
 - **BM25 :** recherche lexicale complémentaire, utile pour les numéros d'articles, termes juridiques et expressions exactes.
 - **Reranker :** reclasse les candidats selon leur pertinence par rapport à la question.
@@ -147,7 +147,7 @@ Vue est imposé et constitue un choix pertinent pour une démo : bundle léger, 
 - URL de démonstration simple à partager avec les recruteurs ;
 - déploiement Git automatisable ;
 - credentials conservés côté backend ;
-- aucun GPU ni LLM local requis : Qwen et Nemotron Safety Guard sont appelés via les APIs hébergées de Groq et NVIDIA.
+- aucun GPU ni LLM local requis : Gemini et GPT-OSS-Safeguard 20B sont appelés via les APIs hébergées de Google et Groq.
 
 **Limites à documenter :**
 - Render Free peut mettre le service en veille après une période d'inactivité et provoquer un cold start ; la première requête peut être lente ou échouer si les timeouts sont trop courts ;
@@ -276,7 +276,7 @@ Le dépôt peut contenir un index de démonstration de petite taille si la licen
 ### 6.1 Étapes détaillées
 1. Le frontend envoie une question en français à `POST /api/v1/chat`.
 2. FastAPI valide la taille, le format, les caractères et le quota de requêtes.
-3. NVIDIA Nemotron Safety Guard API analyse le prompt utilisateur.
+3. Groq GPT-OSS-Safeguard 20B API analyse le prompt utilisateur.
 4. Si `unsafe`, retourner un refus contrôlé et ne pas appeler embedding, retrieval ni le LLM.
 5. Si le service Guard est indisponible ou sa réponse illisible, **fail closed** : ne pas transmettre la requête au LLM ; retourner une erreur temporaire sûre.
 6. Normaliser la question sans changer son sens ; détecter les références explicites à un article.
@@ -285,9 +285,9 @@ Le dépôt peut contenir un index de démonstration de petite taille si la licen
 9. Fusionner, dédupliquer, appliquer filtres éventuels et reranker.
 10. Évaluer la pertinence minimale et la couverture des passages. En cas d'insuffisance, renvoyer une réponse « je ne trouve pas de fondement suffisant dans le corpus fourni » sans générer d'explication juridique.
 11. Composer un prompt avec la question, les passages, leurs `article_number`, pages et identifiants de chunk.
-12. Appeler Qwen via l'API Groq configurée.
+12. Appeler Gemini via l'API Google configurée.
 13. Parser/valider la sortie : présence des articles, sources, extraits référencés ; les numéros doivent correspondre aux chunks récupérés.
-14. Appeler Nemotron Safety Guard sur la réponse candidate.
+14. Appeler GPT-OSS-Safeguard 20B sur la réponse candidate.
 15. Si réponse unsafe, retourner un refus générique. Si Guard indisponible, ne pas exposer la réponse candidate.
 16. Retourner le texte, l'explication, les articles cités, les extraits et les métadonnées de traçabilité.
 17. Journaliser les métriques non sensibles : durée par étape, nombre de chunks, statut Guard, statut retrieval, modèle et version d'index. Ne pas enregistrer les secrets ni le texte complet des questions par défaut.
@@ -337,8 +337,8 @@ Les `quotes` doivent être extraits directement des chunks, pas reformulés par 
 
 ## 7. Sécurité et modération
 
-### 7.1 NVIDIA Nemotron Safety Guard
-Le modèle `nvidia/llama-3.1-nemotron-safety-guard-8b-v3` est appelé via l'API NVIDIA NIM compatible Chat Completions. Le backend attend une réponse JSON avec `User Safety` et, lors du contrôle de sortie, `Response Safety`. La couverture et la fiabilité en français doivent être testées; le filtrage ne doit pas être considéré comme suffisant à lui seul.
+### 7.1 Groq GPT-OSS-Safeguard 20B
+Le modèle `openai/gpt-oss-safeguard-20b` est appelé via l'API Groq compatible Chat Completions. Le backend demande une sortie JSON avec `User Safety` et, lors du contrôle de sortie, `Response Safety`. La couverture et la fiabilité en français doivent être testées; le filtrage ne doit pas être considéré comme suffisant à lui seul.
 
 Utiliser l'API distante configurée :
 - entrée : question utilisateur et, si nécessaire, contexte conversationnel limité ;
@@ -587,7 +587,7 @@ Une page responsive avec :
 ### 10.2 Comportement
 - désactiver l'envoi lorsque le champ est vide ou qu'une requête est en cours ;
 - afficher une erreur claire en cas de timeout ou de backend indisponible ;
-- ne pas afficher la réponse partielle du LLM avant le contrôle Nemotron Safety Guard ;
+- ne pas afficher la réponse partielle du LLM avant le contrôle GPT-OSS-Safeguard 20B ;
 - échappement et rendu texte sûr ; ne pas injecter de HTML généré par le LLM ;
 - permettre de copier une réponse avec ses références ;
 - sur mobile, citations lisibles et blocs repliables ;
@@ -632,15 +632,15 @@ RERANKER_MODEL=BAAI/bge-reranker-v2-m3
 RERANKER_ENDPOINT_URL=
 RERANKER_API_KEY=
 
-LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 LLM_API_KEY=<A_REMPLIR>
-LLM_MODEL=qwen/qwen3.8-27b
+LLM_MODEL=gemini-flash-lite-latest
 LLM_TIMEOUT_SECONDS=60
 LLM_MAX_TOKENS=300
 
-LLAMA_GUARD_BASE_URL=https://integrate.api.nvidia.com/v1
+LLAMA_GUARD_BASE_URL=https://api.groq.com/openai/v1
 LLAMA_GUARD_API_KEY=<A_REMPLIR>
-LLAMA_GUARD_MODEL=nvidia/llama-3.1-nemotron-safety-guard-8b-v3
+LLAMA_GUARD_MODEL=openai/gpt-oss-safeguard-20b
 LLAMA_GUARD_TIMEOUT_SECONDS=20
 
 MAX_QUESTION_CHARS=2000
@@ -653,7 +653,7 @@ VITE_API_BASE_URL=https://<backend-render-domain>
 ```
 
 ### Règles
-- `LLM_BASE_URL` et `LLAMA_GUARD_BASE_URL` définissent les endpoints Chat Completions Groq et NVIDIA NIM.
+- `LLM_BASE_URL` et `LLAMA_GUARD_BASE_URL` définissent les endpoints Chat Completions Gemini et Groq.
 - Garder les modèles configurables par `LLM_MODEL` et `LLAMA_GUARD_MODEL`; ne pas placer de clé dans le frontend.
 - Les secrets sont déclarés dans Render Dashboard / Secret Files ou variables protégées CI.
 - `VITE_*` est public au build : ne jamais y mettre un credential.
@@ -768,7 +768,7 @@ Objectifs sur un environnement stable, hors cold start Render :
 - chargement d'index au démarrage inférieur à 30 secondes pour la taille V1 ;
 - mémoire maximale mesurée et compatible avec l'instance déployée.
 
-Mesurer séparément : Guard input, embedding, FAISS, BM25, reranking, Qwen, Guard output et latence totale.
+Mesurer séparément : Guard input, embedding, FAISS, BM25, reranking, Gemini, Guard output et latence totale.
 
 ---
 
@@ -777,7 +777,7 @@ Mesurer séparément : Guard input, embedding, FAISS, BM25, reranking, Qwen, Gua
 ### Limites V1
 - Un seul PDF : les amendements, décrets, jurisprudence ou versions ultérieures ne sont pas couverts.
 - Parsing PDF susceptible de perdre la structure si le document est scanné ou mal formé.
-- Les performances de modération Nemotron en français restent à évaluer.
+- Les performances de modération GPT-OSS-Safeguard en français restent à évaluer.
 - Les API externes impliquent coûts éventuels, quotas, latence et transmission de contenu aux fournisseurs.
 - Render Free peut s'endormir et présenter des cold starts ou des limites de ressources.
 - FAISS local ne fournit pas à lui seul sauvegarde, mise à jour multi-instance ni administration de corpus.
@@ -805,7 +805,7 @@ L'agent doit exécuter dans cet ordre :
 2. Inspecter le PDF réel ; produire un rapport parsing et une liste d'articles détectés.
 3. Implémenter l'ingestion et les validations de structure avant le backend de chat.
 4. Construire l'index dense et lexical, versionner le manifest.
-5. Implémenter les clients LLM et Nemotron Safety Guard derrière interfaces isolées et testables.
+5. Implémenter les clients LLM et GPT-OSS-Safeguard 20B derrière interfaces isolées et testables.
 6. Implémenter retrieval hybride, reranking et seuil de preuve.
 7. Implémenter validation de réponse/citations et API FastAPI.
 8. Ajouter tests unitaires, intégration, sécurité et évaluation retrieval.
@@ -821,7 +821,7 @@ L'agent doit exécuter dans cet ordre :
 ## 16. Références techniques à consulter
 
 - Groq — API documentation: https://console.groq.com/docs
-- NVIDIA — API catalog: https://build.nvidia.com/
+- Groq — API documentation: https://console.groq.com/docs
 - Hugging Face — Spaces overview et ressources : https://huggingface.co/docs/hub/spaces-overview
 - Sentence Transformers — documentation des modèles d'embedding et reranking : https://www.sbert.net/
 - FAISS — documentation : https://github.com/facebookresearch/faiss
