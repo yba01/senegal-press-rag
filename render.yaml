@@ -45,4 +45,4 @@ services:
       - key: LLAMA_GUARD_TIMEOUT_SECONDS
         value: "20"
       - key: CORS_ORIGINS
-        value: https://senegal-press-rag.vercel.app
+        value: https://senegal-press-rag-zo25.vercel.app

@@ -71,7 +71,7 @@ class Settings:
         origin.strip()
         for origin in (
             os.getenv("CORS_ORIGINS")
-            or "http://localhost:5173,https://senegal-press-rag.vercel.app"
+            or "http://localhost:5173,https://senegal-press-rag-zo25.vercel.app"
         ).split(",")
         if origin.strip()
     ]

@@ -47,7 +47,7 @@ Ne pas ajouter le PDF original ni les fichiers `.env`. Le dossier `backend/artif
    | `LLM_API_KEY` | Clé Gemini Google |
    | `LLAMA_GUARD_API_KEY` | Clé Groq |
 
-   Le Blueprint fixe les URLs et modèles fournisseur et autorise l’origine `https://senegal-press-rag.vercel.app` dans CORS.
+   Le Blueprint fixe les URLs et modèles fournisseur et autorise l’origine `https://senegal-press-rag-zo25.vercel.app` dans CORS.
 
    `DENSE_RETRIEVAL_ENABLED=false` est préconfiguré pour Render. Aucune clé Hugging Face ni aucun crédit d’embedding n’est nécessaire.
 
