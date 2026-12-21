@@ -69,7 +69,10 @@ class Settings:
     rerank_top_k = int(os.getenv("RERANK_TOP_K", "3"))
     cors_origins: ClassVar[list[str]] = [
         origin.strip()
-        for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+        for origin in (
+            os.getenv("CORS_ORIGINS")
+            or "http://localhost:5173,https://senegal-press-rag.vercel.app"
+        ).split(",")
         if origin.strip()
     ]
 
