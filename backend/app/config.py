@@ -50,14 +50,18 @@ class Settings:
     dense_retrieval_enabled = os.getenv("DENSE_RETRIEVAL_ENABLED", "true").casefold() == "true"
     reranker_model = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
     rerank_enabled = os.getenv("RERANK_ENABLED", "false").casefold() == "true"
-    llm_base_url = os.getenv("LLM_BASE_URL", "").rstrip("/")
+    llm_base_url = os.getenv(
+        "LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai"
+    ).rstrip("/")
     llm_api_key = os.getenv("LLM_API_KEY", "")
-    llm_model = os.getenv("LLM_MODEL", "")
+    llm_model = os.getenv("LLM_MODEL", "gemini-flash-lite-latest")
     llm_timeout_seconds = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
     llm_max_tokens = int(os.getenv("LLM_MAX_TOKENS", "300"))
-    guard_base_url = os.getenv("LLAMA_GUARD_BASE_URL", "").rstrip("/")
+    guard_base_url = os.getenv("LLAMA_GUARD_BASE_URL", "https://api.groq.com/openai/v1").rstrip(
+        "/"
+    )
     guard_api_key = os.getenv("LLAMA_GUARD_API_KEY", "")
-    guard_model = os.getenv("LLAMA_GUARD_MODEL", "")
+    guard_model = os.getenv("LLAMA_GUARD_MODEL", "openai/gpt-oss-safeguard-20b")
     guard_timeout_seconds = float(os.getenv("LLAMA_GUARD_TIMEOUT_SECONDS", "20"))
     max_question_chars = int(os.getenv("MAX_QUESTION_CHARS", "2000"))
     rate_limit_per_minute = int(os.getenv("RATE_LIMIT_PER_MINUTE", "10"))
